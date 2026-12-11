@@ -2,6 +2,7 @@ package com.gowoobro.tomelater.scheduler
 
 import com.gowoobro.tomelater.repository.AnswerRepository
 import com.gowoobro.tomelater.service.EmailService
+import com.gowoobro.tomelater.service.ReservedEmailDomain
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
@@ -40,6 +41,7 @@ class MailScheduler(
 
         var successCount = 0
         var failCount = 0
+        var skipCount = 0
 
         answers.forEach { answer ->
             try {
@@ -47,7 +49,11 @@ class MailScheduler(
                 val user = answer.user
                 val question = answer.question
                 
-                if (user != null && question != null) {
+                if (user != null && ReservedEmailDomain.isReserved(user.email)) {
+                    // example.com 같은 테스트 주소는 메일을 받을 수 없어 보내 봐야 반송만 된다.
+                    logger.info("Skipping answer ${answer.id}: user ${user.id} has a reserved test email domain.")
+                    skipCount++
+                } else if (user != null && question != null) {
                     emailService.sendTimeCapsuleEmail(
                         to = user.email,
                         nickname = user.nickname,
@@ -67,6 +73,6 @@ class MailScheduler(
             }
         }
         
-        logger.info("Time Capsule Email Scheduler finished. Success: $successCount, Failed: $failCount")
+        logger.info("Time Capsule Email Scheduler finished. Success: $successCount, Failed: $failCount, Skipped: $skipCount")
     }
 }
