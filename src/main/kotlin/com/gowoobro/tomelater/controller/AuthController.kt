@@ -3,6 +3,7 @@ package com.gowoobro.tomelater.controller
 import com.gowoobro.tomelater.config.JwtUtil
 import com.gowoobro.tomelater.entity.*
 import com.gowoobro.tomelater.service.EmailVerificationService
+import com.gowoobro.tomelater.service.ReservedEmailDomain
 import com.gowoobro.tomelater.service.UserService
 import org.slf4j.LoggerFactory
 import org.springframework.http.ResponseEntity
@@ -34,6 +35,9 @@ class AuthController(
     
     @PostMapping("/auth/verify/send")
     fun sendVerificationCode(@RequestBody request: VerificationRequest): ResponseEntity<Map<String, String>> {
+        if (ReservedEmailDomain.isReserved(request.email)) {
+            return ResponseEntity.badRequest().body(mapOf("error" to "메일을 받을 수 있는 이메일 주소를 입력해주세요."))
+        }
         return try {
             emailVerificationService.sendCode(request.email)
             ResponseEntity.ok(mapOf("message" to "인증 코드가 발송되었습니다."))
@@ -75,6 +79,9 @@ class AuthController(
 
     @PostMapping("/auth/password/code")
     fun sendPasswordResetCode(@RequestBody request: VerificationRequest): ResponseEntity<Map<String, String>> {
+        if (ReservedEmailDomain.isReserved(request.email)) {
+            return ResponseEntity.badRequest().body(mapOf("error" to "메일을 받을 수 있는 이메일 주소를 입력해주세요."))
+        }
         if (!userService.findByEmail(request.email).isNotEmpty()) {
              return ResponseEntity.status(404).body(mapOf("error" to "해당 이메일의 계정이 존재하지 않습니다."))
         }
